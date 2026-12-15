@@ -10,12 +10,20 @@ static size_t str_len(const char *s) {
     return n;
 }
 
-static int is_space(char c) { return c == ' ' || c == '\t'; }
-static int is_end(char c)   { return c == '\0' || c == '\n' || c == '\r'; }
-static int is_digit(char c) { return c >= '0' && c <= '9'; }
+static int is_space(char c) {
+    return c == ' ' || c == '\t';
+}
+static int is_end(char c) {
+    return c == '\0' || c == '\n' || c == '\r';
+}
+static int is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
 
 static int equals(const char *a, const char *b) {
-    while (*a && *a == *b) { a++; b++; }
+    while (*a && *a == *b) {
+        a++; b++;
+    }
     return *a == *b;
 }
 
@@ -24,25 +32,38 @@ static void skip_spaces(const char **p) {
 }
 
 /* Читает число с позиции *p и сдвигает *p за него. 0 - если там нет цифр. */
-static int read_number(const char **p, unsigned *out) {
-    if (!is_digit(**p)) return 0;
-    *out = 0;
-    while (is_digit(**p)) {
-        *out = *out * 10 + (unsigned)(**p - '0');
-        (*p)++;
+static int read_number(const char **pos, unsigned *out) {
+    const char *str = *pos;
+    if (!is_digit(str[0])) {
+        return 0;
     }
+
+    unsigned result = 0;
+    int i = 0;
+    while (is_digit(str[i])) {
+        unsigned digit = (unsigned)(str[i] - '0');
+        result = result * 10 + digit;
+        i++;
+    }
+
+    *pos = str + i;
+    *out = result;
     return 1;
 }
 
 int proto_atoi(const char *s) {
-    int v = 0;
-    while (is_digit(*s)) v = v * 10 + (*s++ - '0');
-    return v;
+    int result = 0;
+    int i = 0;
+    while (is_digit(s[i])) {
+        const int digit = s[i] - '0';
+        result = result * 10 + digit;
+        i++;
+    }
+    return result;
 }
 
 void proto_print(int fd, const char *s) {
-    ssize_t w = write(fd, s, str_len(s));
-    (void)w;
+    write(fd, s, str_len(s));
 }
 
 /* ---------- разбор команды ---------- */
