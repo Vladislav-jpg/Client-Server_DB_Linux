@@ -3,7 +3,7 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-
+#include "db.h"
 /*
  * db_print() из db.c печатает в стандартный вывод (дескриптор 1).
  * В main мы на время работы с клиентом подменяем дескриптор 1 сокетом клиента,

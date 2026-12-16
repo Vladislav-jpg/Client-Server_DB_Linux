@@ -1,8 +1,5 @@
 #include "protocol.h"
-
 #include <unistd.h>
-
-/* ---------- мелкие помощники ---------- */
 
 static size_t str_len(const char *s) {
     size_t n = 0;
@@ -31,7 +28,7 @@ static void skip_spaces(const char **p) {
     while (is_space(**p)) (*p)++;
 }
 
-/* Читает число с позиции *p и сдвигает *p за него. 0 - если там нет цифр. */
+//читает число и записывает 0 если нет чисел
 static int read_number(const char **pos, unsigned *out) {
     const char *str = *pos;
     if (!is_digit(str[0])) {
@@ -66,66 +63,79 @@ void proto_print(int fd, const char *s) {
     write(fd, s, str_len(s));
 }
 
-/* ---------- разбор команды ---------- */
+// запись команды в структуру
+int protocol_parse_request(const char *line, ProtocolRequest *request) {
+    //Очистка структуры
+    request->type = CMD_UNKNOWN;
+    request->record_number = 0;
+    request->argument_text[0] = '\0';
 
-int protocol_parse_request(const char *line, ProtocolRequest *rq) {
-    rq->type = CMD_UNKNOWN;
-    rq->record_number = 0;
-    rq->argument_text[0] = '\0';
+    //команда без пробелов в начале
+    const char *string = line;
+    skip_spaces(&string);
 
-    /* 1. Первое слово - название команды (в верхнем регистре) */
-    const char *p = line;
-    skip_spaces(&p);
-
-    char cmd[16];
-    int c = 0;
-    while (!is_end(*p) && !is_space(*p) && c < 15) {
-        char ch = *p++;
-        cmd[c++] = (ch >= 'a' && ch <= 'z') ? (char)(ch - 'a' + 'A') : ch;
+    char command[16];
+    int commandLength = 0;
+    while (!is_end(*string) && !is_space(*string) && commandLength < 15) {
+        char ch = *string;
+        string++;
+        command[commandLength] = ch;
+        commandLength++;
     }
-    cmd[c] = '\0';
-    skip_spaces(&p);
+    command[commandLength] = '\0';
+    skip_spaces(&string);
 
-    /* 2. По названию определяем, какие аргументы нужны */
+    //определение команды и нужных аргументов
     CommandType type;
     int need_number = 0, need_text = 0;
 
-    if      (equals(cmd, "OPEN"))   { type = CMD_OPEN;   need_text = 1; }
-    else if (equals(cmd, "READ"))   { type = CMD_READ;   need_number = 1; }
-    else if (equals(cmd, "WRITE"))  { type = CMD_WRITE;  need_number = 1; need_text = 1; }
-    else if (equals(cmd, "APPEND")) { type = CMD_APPEND; need_text = 1; }
-    else if (equals(cmd, "DELETE")) { type = CMD_DELETE; need_number = 1; }
-    else if (equals(cmd, "LIST"))   { type = CMD_LIST; }
-    else if (equals(cmd, "QUIT"))   { type = CMD_QUIT; }
+    if      (equals(command, "OPEN"))   { type = CMD_OPEN;   need_text = 1; }
+    else if (equals(command, "READ"))   { type = CMD_READ;   need_number = 1; }
+    else if (equals(command, "WRITE"))  { type = CMD_WRITE;  need_number = 1; need_text = 1; }
+    else if (equals(command, "APPEND")) { type = CMD_APPEND; need_text = 1; }
+    else if (equals(command, "DELETE")) { type = CMD_DELETE; need_number = 1; }
+    else if (equals(command, "LIST"))   { type = CMD_LIST; }
+    else if (equals(command, "QUIT"))   { type = CMD_QUIT; }
     else return -1;
 
-    /* 3. Читаем аргументы */
+    //чтение аргументов
     if (need_number) {
-        if (!read_number(&p, &rq->record_number)) return -1;
-        skip_spaces(&p);
-    }
-    if (need_text) {                             /* текст - всё до конца строки */
-        int i = 0;
-        while (!is_end(*p)) rq->argument_text[i++] = *p++;
-        rq->argument_text[i] = '\0';
-        if (i == 0) return -1;
+        int has_number = read_number(&string, &request->record_number);
+        if (!has_number) {
+            return -1;
+        }
+        skip_spaces(&string);
     }
 
-    rq->type = type;
+    if (need_text) {
+        int textLength = 0;
+        while (!is_end(*string)) {
+            request->argument_text[textLength] = *string;
+            textLength++;
+            string++;
+        }
+        request->argument_text[textLength] = '\0';
+
+        if (textLength == 0) {
+            return -1;
+        }
+    }
+
+    request->type = type;
     return 0;
 }
 
-/* ---------- чтение строки ---------- */
-
-/* Читает по одному байту до '\n' (из сокета или с клавиатуры). */
+//читает побайтово и записывает в массив символов
 ssize_t protocol_read_line(int fd, char *buf, size_t max) {
-    size_t n = 0;
-    while (n + 1 < max) {
+    size_t count = 0;
+    while (count + 1 < max) {
         char ch;
-        if (read(fd, &ch, 1) <= 0) break;        /* соединение закрыто или ошибка */
-        buf[n++] = ch;
+        size_t bytes = read(fd, &ch, 1);
+        if (bytes <= 0) break; //соединение закрыто
+        buf [count] = ch;
+        count++;
         if (ch == '\n') break;
     }
-    buf[n] = '\0';
-    return (ssize_t)n;
+    buf[count] = '\0';
+    return (ssize_t)count;
 }

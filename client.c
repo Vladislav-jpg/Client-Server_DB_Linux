@@ -4,13 +4,12 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-/* Печатает строки ответа до "END". Возвращает -1, если сервер закрыл соединение. */
+//печает строки до END возвращает -1 если нет соединения
 static int print_response(int socket) {
     char line[PROTO_MAX_LINE];
     for (;;) {
         ssize_t bytes = protocol_read_line(socket, line, sizeof line);
         if (bytes <= 0) return -1;
-        //if (protocol_read_line(socket, line, sizeof line) <= 0) return -1;
         if (line[0] == 'E' && line[1] == 'N' && line[2] == 'D') return 0;
         proto_print(1, "  ");
         proto_print(1, line);
@@ -49,10 +48,10 @@ int main(int argc, char *argv[]) {
         ssize_t bytes = protocol_read_line(0, line, sizeof line); //Прочитать строку
         if (bytes <= 0) break;
 
-        proto_print(sock, line);                                       /* отправить команду как есть */
+        proto_print(sock, line);//отправка полной команды на сокет
         int response = print_response(sock); //вывести строки из сокета 
         if (response < 0) break; // проверить был ли ответ вообще
-        if (line[0] == 'q' || line[0] == 'Q') break;                /* это был QUIT */
+        if (line[0] == 'Q') break;                //выход при QUIT
     }
 
     close(sock);

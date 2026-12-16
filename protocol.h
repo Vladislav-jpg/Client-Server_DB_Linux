@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include <sys/types.h>
-#include "db.h"
+
 
 /*
  * Протокол: одна команда = одна строка, заканчивается '\n'.
@@ -17,7 +17,7 @@
  *   последняя строка: "END"
  */
 
-#define PROTO_MAX_LINE 2048
+#define PROTO_MAX_LINE 1024
 
 typedef enum {
     CMD_UNKNOWN = 0,
