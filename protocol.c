@@ -41,8 +41,7 @@ int proto_atoi(const char *s) {
 }
 
 void proto_print(int fd, const char *s) {
-    ssize_t w = write(fd, s, str_len(s));
-    (void)w;
+    write(fd, s, str_len(s));
 }
 
 /* ---------- разбор команды ---------- */
